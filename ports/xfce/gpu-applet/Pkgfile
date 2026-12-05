@@ -1,0 +1,28 @@
+# Depends: xfce4-genmon-plugin xfce4-notifyd
+description="XFCE panel GPU chip (AMD/NVIDIA) and the GPU switching menu behind it"
+homepage="https://github.com/bfitzgit23/lfs-scripts"
+maintainer="StormFS maintainers"
+#
+# gpu-chip.sh is the XFCE counterpart of the Hyprland bar chip: it prints the
+# genmon XML (text, tooltip, click target) that an xfce4-genmon-plugin item
+# shows, and it reads the discrete GPU through amdgpu sysfs or nvidia-smi, so
+# the same package works on an Intel+AMD and an Intel+NVIDIA laptop.
+#
+# gpu-switch.sh is the click target: a menu for "run this app on the dGPU",
+# switching the Xorg primary GPU and a status window, plus the same verbs as
+# commands (run, status, intel, amd, nvidia, config).
+#
+# install-gpu-chip.sh adds the panel item and the SUPER+G binding to an existing
+# user; it goes through xfconf-query because a running panel rewrites its XML
+# config from memory.
+
+name=gpu-applet
+version=1.0
+release=1
+source=(gpu-chip.sh gpu-switch.sh install-gpu-chip.sh)
+
+pkg_build() {
+	install -Dm0755 "$SRC/gpu-chip.sh" "$PKG/usr/bin/gpu-chip.sh" || return 1
+	install -Dm0755 "$SRC/gpu-switch.sh" "$PKG/usr/bin/gpu-switch.sh" || return 1
+	install -Dm0755 "$SRC/install-gpu-chip.sh" "$PKG/usr/bin/install-gpu-chip.sh" || return 1
+}

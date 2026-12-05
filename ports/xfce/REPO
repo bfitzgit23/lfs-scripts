@@ -1,3 +1,4 @@
+d:gpu-applet
 d:libxfce4windowing
 d:menumaker
 d:orage
@@ -34,6 +35,7 @@ d:xfce4-wavelan-plugin
 d:xfce4-weather-plugin
 d:xfce4-whiskermenu-plugin
 d:xfce4-xkb-plugin
+f:0f7d6128202a15cc025beee8fa13dfa1:gpu-applet/Pkgfile
 f:12032c4e14b18caa80c245f18d112c67:libxfce4windowing/Pkgfile
 f:06cac90c5b3235499697857b5d561d39:menumaker/Pkgfile
 f:4fbfa62f497c4f0896b881af6dd50017:orage/Pkgfile
