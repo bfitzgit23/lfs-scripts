@@ -3,8 +3,10 @@
 #
 #   install-gpu-chip.sh [--user NAME] [--check]
 #
-# Run as root. Safe to run repeatedly: an existing genmon item that already runs
-# gpu-chip.sh is reused instead of a second one being added.
+# Run as root to wire someone else's session, or as the desktop user to wire your
+# own (the live image autostarts it that way). Safe to run repeatedly: an
+# existing genmon item that already runs gpu-chip.sh is reused instead of a
+# second one being added.
 #
 # Why this is a script and not just a file copy: xfce4-panel rewrites
 # xfce4-panel.xml from its own memory when it exits, and xfconfd caches the
@@ -30,13 +32,21 @@ while [ $# -gt 0 ]; do
     shift
 done
 
-[ "$(id -u)" -eq 0 ] || { echo "install-gpu-chip: run as root" >&2; exit 1; }
-if [ -z "$USER_NAME" ]; then
-    USER_NAME=$(getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ {print $1; exit}')
+if [ "$(id -u)" -eq 0 ]; then
+    RUN_AS_ROOT=1
+    if [ -z "$USER_NAME" ]; then
+        USER_NAME=$(getent passwd | awk -F: '$3 >= 1000 && $3 < 60000 && $7 !~ /(nologin|false)$/ {print $1; exit}')
+    fi
+    [ -n "${USER_NAME:-}" ] || { echo "install-gpu-chip: no desktop user found" >&2; exit 1; }
+    HOME_DIR=$(getent passwd "$USER_NAME" | cut -d: -f6)
+else
+    # Running inside the session it configures - the live image autostarts it as
+    # the desktop user. xfconf is per-user, so no privilege is needed or wanted.
+    RUN_AS_ROOT=0
+    [ -z "$USER_NAME" ] || { echo "install-gpu-chip: --user needs root" >&2; exit 2; }
+    USER_NAME=$(id -un)
+    HOME_DIR=$HOME
 fi
-[ -n "${USER_NAME:-}" ] || { echo "install-gpu-chip: no desktop user found" >&2; exit 1; }
-
-HOME_DIR=$(getent passwd "$USER_NAME" | cut -d: -f6)
 
 # genmon's module directory is /usr/lib64 on a merged-/usr multilib build and
 # /usr/lib on everything else, so probe instead of assuming.
@@ -48,7 +58,11 @@ for m in /usr/lib64/xfce4/panel/plugins/libgenmon.so \
 done
 
 asuser() {   # run a command in the user's live X session
-    su - "$USER_NAME" -c "export DISPLAY=:0 XAUTHORITY=$HOME_DIR/.Xauthority DBUS_SESSION_BUS_ADDRESS='$DBUS'; $1"
+    if [ "$RUN_AS_ROOT" -eq 1 ]; then
+        su - "$USER_NAME" -c "export DISPLAY=:0 XAUTHORITY=$HOME_DIR/.Xauthority DBUS_SESSION_BUS_ADDRESS='$DBUS'; $1"
+    else
+        sh -c "$1"
+    fi
 }
 session_up() { pgrep -u "$USER_NAME" xfce4-panel >/dev/null 2>&1; }
 xfq() { asuser "xfconf-query -c xfce4-panel -p '$1'"; }
